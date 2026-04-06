@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Icon, List, Detail, Form, open, closeMainWindow, getPreferenceValues, showToast, Toast, useNavigation } from "@vicinae/api";
 import { useState, useCallback, useEffect } from "react";
 
-const TRILIUM_URL = "https://n.sbmrz.de";
+const DEFAULT_URL = "https://n.sbmrz.de";
 
 interface Note {
   noteId: string;
@@ -16,6 +16,7 @@ interface SearchResponse {
 }
 
 interface Preferences {
+  instanceUrl?: string;
   apiToken?: string;
 }
 
@@ -43,7 +44,7 @@ export default function TriliumSearch() {
       }
 
       const response = await fetch(
-        `${TRILIUM_URL}/etapi/notes?search=${encodeURIComponent(query)}`,
+        `${prefs.instanceUrl || DEFAULT_URL}/etapi/notes?search=${encodeURIComponent(query)}`,
         { headers }
       );
 
@@ -123,7 +124,7 @@ export default function TriliumSearch() {
                     title="Open in Browser"
                     icon={Icon.Globe01}
                     onAction={() => {
-                      open(`${TRILIUM_URL}?noteId=${note.noteId}#/root`);
+                      open(`${prefs.instanceUrl || DEFAULT_URL}?noteId=${note.noteId}#/root`);
                       closeMainWindow();
                     }}
                   />
@@ -137,7 +138,7 @@ export default function TriliumSearch() {
   );
 }
 
-function NoteContent({ note, prefs }: { note: Note; prefs: { apiToken?: string } }) {
+function NoteContent({ note, prefs }: { note: Note; prefs: Preferences }) {
   const [content, setContent] = useState<string | null>(null);
   const [childNotes, setChildNotes] = useState<Note[]>([]);
   const [imageNotes, setImageNotes] = useState<Array<{ attachmentId: string; title: string; dataUrl: string }>>([]);
@@ -155,9 +156,9 @@ function NoteContent({ note, prefs }: { note: Note; prefs: { apiToken?: string }
       }
 
         const [contentRes, noteRes, attachmentsRes] = await Promise.all([
-          fetch(`${TRILIUM_URL}/etapi/notes/${note.noteId}/content`, { headers }),
-          fetch(`${TRILIUM_URL}/etapi/notes/${note.noteId}`, { headers }),
-          fetch(`${TRILIUM_URL}/etapi/notes/${note.noteId}/attachments`, { headers })
+          fetch(`${prefs.instanceUrl || DEFAULT_URL}/etapi/notes/${note.noteId}/content`, { headers }),
+          fetch(`${prefs.instanceUrl || DEFAULT_URL}/etapi/notes/${note.noteId}`, { headers }),
+          fetch(`${prefs.instanceUrl || DEFAULT_URL}/etapi/notes/${note.noteId}/attachments`, { headers })
         ]);
 
         if (!contentRes.ok) {
@@ -179,7 +180,7 @@ function NoteContent({ note, prefs }: { note: Note; prefs: { apiToken?: string }
           for (const att of imageAttachments) {
             try {
               const attContentRes = await fetch(
-                `${TRILIUM_URL}/etapi/attachments/${att.attachmentId}/content`,
+                `${prefs.instanceUrl || DEFAULT_URL}/etapi/attachments/${att.attachmentId}/content`,
                 { headers }
               );
               if (attContentRes.ok) {
@@ -208,7 +209,7 @@ function NoteContent({ note, prefs }: { note: Note; prefs: { apiToken?: string }
           
           if (childIds.length > 0) {
             const childPromises = childIds.map((childId: string) =>
-              fetch(`${TRILIUM_URL}/etapi/notes/${childId}`, { headers })
+              fetch(`${prefs.instanceUrl || DEFAULT_URL}/etapi/notes/${childId}`, { headers })
             );
             const childResponses = await Promise.all(childPromises);
             const childData = await Promise.all(
@@ -270,7 +271,7 @@ function NoteContent({ note, prefs }: { note: Note; prefs: { apiToken?: string }
                   title={img.title || "Image"}
                   icon={Icon.Image}
                   onAction={() => {
-                    open(`${TRILIUM_URL}?noteId=${note.noteId}#/root`);
+                    open(`${prefs.instanceUrl || DEFAULT_URL}?noteId=${note.noteId}#/root`);
                     closeMainWindow();
                   }}
                 />
@@ -281,7 +282,7 @@ function NoteContent({ note, prefs }: { note: Note; prefs: { apiToken?: string }
             title="Open in Browser"
             icon={Icon.Globe01}
             onAction={() => {
-              open(`${TRILIUM_URL}?noteId=${note.noteId}#/root`);
+              open(`${prefs.instanceUrl || DEFAULT_URL}?noteId=${note.noteId}#/root`);
               closeMainWindow();
             }}
           />
@@ -356,7 +357,7 @@ function htmlToSimpleMarkdown(html: string): string {
   return md.trim();
 }
 
-function NewNoteForm({ prefs }: { prefs: { apiToken?: string; dailyNotesParentId?: string } }) {
+function NewNoteForm({ prefs }: { prefs: Preferences }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const { pop } = useNavigation();
@@ -386,7 +387,7 @@ function NewNoteForm({ prefs }: { prefs: { apiToken?: string; dailyNotesParentId
       let dayNoteId: string | null = null;
 
       const dayResponse = await fetch(
-        `${TRILIUM_URL}/etapi/calendar/days/${dateStr}`,
+        `${prefs.instanceUrl || DEFAULT_URL}/etapi/calendar/days/${dateStr}`,
         { headers }
       );
 
@@ -398,7 +399,7 @@ function NewNoteForm({ prefs }: { prefs: { apiToken?: string; dailyNotesParentId
         dayNoteId = "root";
       }
 
-      const createResponse = await fetch(`${TRILIUM_URL}/etapi/create-note`, {
+      const createResponse = await fetch(`${prefs.instanceUrl || DEFAULT_URL}/etapi/create-note`, {
         method: "POST",
         headers,
         body: JSON.stringify({

@@ -20,6 +20,14 @@
   ],
   "preferences": [
     {
+      "name": "instanceUrl",
+      "type": "textfield",
+      "title": "Instance URL",
+      "description": "URL of your Trilium instance (e.g., https://n.sbmrz.de)",
+      "placeholder": "https://your-trilium.example.com",
+      "required": false
+    },
+    {
       "name": "apiToken",
       "type": "textfield",
       "title": "API Token",
